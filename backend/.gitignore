@@ -1,0 +1,4 @@
+target/
+data/
+# never share or commit your real key
+config/secrets.properties
