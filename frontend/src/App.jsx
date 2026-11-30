@@ -87,7 +87,7 @@ else if (page === 'hospital-stock') view = user.accountType === 'HOSPITAL' ? <Ho
         </nav>
       </header>
       <main key={page} className="page">{view}</main>
-      <footer className="foot">Blood Donner • OOP Project • Daffodil International University</footer>
+      <footer className="foot">Blood Donor • Connecting Donors, Saving Lives</footer>
       <Chat />
     </>
   );
