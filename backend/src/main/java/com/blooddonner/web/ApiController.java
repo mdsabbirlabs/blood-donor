@@ -27,6 +27,7 @@ public class ApiController {
     @Autowired private GeoService geo;
     @Autowired private AccountService accounts;
     @Autowired private SosService sos;
+    @Autowired private StockService stock;
     @Autowired private HospitalService hospitals;
     @Autowired private DonorDashboardService dashboard;
 
@@ -72,6 +73,8 @@ public class ApiController {
         receiverMember();
         return ai.parseRequest(request.getRemoteAddr(), b.get("text"));
     }
+    @GetMapping("/eligibility")
+public List<EligibilityRules.Question> eligibility() { return EligibilityRules.QUESTIONS; }
     @GetMapping("/ai/status")
     public Map<String, Object> aiStatus() { return Map.of("enabled", ai.enabled()); }
 
@@ -81,6 +84,22 @@ public class ApiController {
         me();
         return Map.of("area", geo.areaName(lat, lng));
     }
+    @GetMapping("/stock")
+public List<Map<String, Object>> stockBoard() { me(); return stock.board(); }
+
+@GetMapping("/hospital/stock")
+public Map<String, Object> myStock() { return stock.mine(me()); }
+
+@PostMapping("/hospital/stock")
+public Map<String, Object> saveStock(@RequestBody Map<String, Integer> body) { return stock.update(me(), body); }
+
+@PostMapping("/hospital/location")
+public Map<String, Object> hospitalLocation(@RequestBody Map<String, Object> b) {
+    Double lat = b.get("lat") instanceof Number n ? n.doubleValue() : null;
+    Double lng = b.get("lng") instanceof Number n2 ? n2.doubleValue() : null;
+    stock.setLocation(me(), lat, lng, b.get("area") == null ? null : b.get("area").toString());
+    return Map.of("ok", true);
+}
 
     // ---------- auth ----------
     // "demoOtp" is returned only because real SMS is not connected (demo mode).
@@ -142,15 +161,17 @@ public Map<String, Object> rejectHospital(@PathVariable String id, @RequestBody 
 
     // ---------- donor ----------
     @PostMapping(value = "/donor", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public DonorProfile submitDonor(@RequestParam String name, @RequestParam int age, @RequestParam String bloodGroup,
-                                    @RequestParam String address, @RequestParam String area,
-                                    @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lng,
-                                    @RequestParam(required = false) String division,
-                                    @RequestParam(required = false) String lastDonation,
-                                    @RequestParam MultipartFile nid, @RequestParam MultipartFile medical) {
-        return profiles.submitDonor(donorMember(), name, age, bloodGroup, address, area, lat, lng, division,
-                lastDonation, nid, medical);
-    }
+public DonorProfile submitDonor(@RequestParam Map<String, String> params,       // <-- new
+                                @RequestParam String name, @RequestParam int age, @RequestParam String bloodGroup,
+                                @RequestParam String address, @RequestParam String area,
+                                @RequestParam(required = false) Double lat, @RequestParam(required = false) Double lng,
+                                @RequestParam(required = false) String division,
+                                @RequestParam(required = false) String lastDonation,
+                                @RequestParam MultipartFile nid, @RequestParam MultipartFile medical) {
+    User u = donorMember();                                                    // <-- new
+    EligibilityRules.validate(params);                                         // <-- new
+    return profiles.submitDonor(u, name, age, bloodGroup, address, area, lat, lng, division, lastDonation, nid, medical);
+}
     @GetMapping("/donor/mine")
     public Object myDonor() {
         return profiles.donorOf(donorMember().getId()).<Object>map(d -> d).orElse(Map.of());
