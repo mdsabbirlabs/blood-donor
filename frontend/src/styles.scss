@@ -253,3 +253,20 @@ table { width: 100%; border-collapse: collapse; th, td { padding: 0.6rem; border
 .otp-timer { text-align: center; color: var(--muted); font-size: 0.9rem; &.low { color: var(--red); font-weight: 600; } }
 
 .verify-box { margin: 1rem 0; padding: 0.8rem; border: 1px dashed var(--green); border-radius: 12px; }
+// ---------- Eligibility quiz ----------
+.quiz { border: 1px dashed var(--green); border-radius: 12px; padding: 0.8rem;
+  .q { padding: 0.6rem 0; border-top: 1px solid var(--border); p { margin: 0 0 0.4rem; } }
+  .q input { width: 130px; padding: 0.5rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1rem; } }
+.yn { display: flex; gap: 0.5rem; }
+.yn-btn { flex: 0 0 90px; padding: 0.45rem; border-radius: 10px; border: 2px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; font-weight: 600;
+  &.on { border-color: var(--red); background: var(--red-soft); } }
+// ---------- Blood stock ----------
+.stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 0.5rem; margin: 0.8rem 0; }
+.stock-edit { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 0.6rem; margin-bottom: 0.8rem; }
+.chip { display: block; text-align: center; padding: 0.45rem 0.25rem; border-radius: 10px; border: 1px solid var(--border);
+  b { display: block; } span { font-size: 1.2rem; font-weight: 700; } small { margin: 0; }
+  input { width: 100%; text-align: center; padding: 0.3rem; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 1.1rem; }
+  &.OK { background: #e3f4ee; color: var(--green); }
+  &.LOW { background: #fff1d6; color: #8a5a00; }
+  &.OUT { background: var(--red-soft); color: var(--red); }
+  &.pick { outline: 3px solid var(--green); } }

@@ -9,6 +9,8 @@ import Info from './pages/Info.jsx';
 import Admin from './pages/Admin.jsx';
 import Account from './pages/Account.jsx';
 import Chat from './pages/Chat.jsx';
+import StockBoard from './pages/StockBoard.jsx';
+import HospitalStock from './pages/HospitalStock.jsx';
 
 const usePage = () => {
   const read = () => location.hash.replace('#/', '') || 'home';
@@ -54,7 +56,7 @@ export default function App() {
   if (!ready) return <div className="loading">লোড হচ্ছে...</div>;
 
   // pages that need login
-  const needLogin = ['donor', 'receiver', 'inbox', 'admin', 'account'];
+  const needLogin = ['donor', 'receiver', 'inbox', 'admin', 'account', 'stock', 'hospital-stock'];
   let view;
   if (needLogin.includes(page) && !user) view = <Auth onLogin={login} notice="এই পাতা দেখতে আগে login করুন" />;
   else if (page === 'login') view = <Auth onLogin={login} />;
@@ -63,6 +65,8 @@ export default function App() {
   else if (page === 'inbox') view = user.role === 'ADMIN' ? <p className="msg error">Admin-এর Inbox নেই</p> : <Inbox user={user} />;
 else if (page === 'account') view = <Account user={user} onLogout={logout} onDeleted={gone} />;
   else if (page === 'info') view = <Info />;
+  else if (page === 'stock') view = <StockBoard />;
+else if (page === 'hospital-stock') view = user.accountType === 'HOSPITAL' ? <HospitalStock /> : <p className="msg error">এই পাতা শুধু হাসপাতালের জন্য</p>;
   else if (page === 'admin') view = user.role === 'ADMIN' ? <Admin /> : <p className="msg error">শুধু admin এই পাতা দেখতে পারবেন</p>;
   else view = <Home go={go} user={user} />;
 
