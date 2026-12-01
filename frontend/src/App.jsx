@@ -16,6 +16,15 @@ import HospitalStock from './pages/HospitalStock.jsx';
 const usePage = () => {
   const read = () => location.hash.replace('#/', '') || 'home';
   const [page, setPage] = useState(read());
+  // close the inbox with the Esc key
+useEffect(() => {
+  const onKey = (e) => { if (e.key === 'Escape') setInboxOpen(false); };
+  window.addEventListener('keydown', onKey);
+  return () => window.removeEventListener('keydown', onKey);
+}, []);
+
+// close it when the page changes or the user logs out
+useEffect(() => { setInboxOpen(false); }, [page, user]);
   useEffect(() => {
     const h = () => { setPage(read()); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     window.addEventListener('hashchange', h);
@@ -28,7 +37,8 @@ export default function App() {
   const page = usePage();
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
-  const [unread, setUnread] = useState(0);
+  
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark');
 
   useEffect(() => {
@@ -43,7 +53,7 @@ export default function App() {
   useEffect(() => {
     if (!user) return setUnread(0);
     api.get('/notifications').then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
-  }, [user, page]);
+  }, [user, page, inboxOpen]);
 
   const go = (p) => { location.hash = '/' + p; };
   const login = (data) => {
@@ -53,6 +63,7 @@ export default function App() {
 };
   const gone = () => { setToken(''); setUser(null); go('home'); };   // after account delete
   const logout = async () => { await api.post('/auth/logout').catch(() => {}); setToken(''); setUser(null); go('home'); };
+  
 
   if (!ready) return <div className="loading">লোড হচ্ছে...</div>;
 
@@ -82,7 +93,11 @@ else if (page === 'hospital-stock') view = user.accountType === 'HOSPITAL' ? <Ho
         </a>
         <nav>
           
-          {user && user.role !== 'ADMIN' && <a href="#/inbox">Inbox{unread > 0 && <b className="badge">{unread}</b>}</a>}
+          {user && user.role !== 'ADMIN' && (
+  <button className={'navbtn' + (inboxOpen ? ' on' : '')} onClick={() => setInboxOpen((o) => !o)} aria-expanded={inboxOpen}>
+    📥 Inbox{unread > 0 && <b className="badge">{unread}</b>}
+  </button>
+)}
          
           {user?.role === 'ADMIN' && <a href="#/admin">Admin</a>}
           <button className="icon" onClick={() => setDark(!dark)} aria-label="Day / Night">{dark ? '☀️' : '🌙'}</button>
@@ -90,6 +105,18 @@ else if (page === 'hospital-stock') view = user.accountType === 'HOSPITAL' ? <Ho
       : <a className="btn small" href="#/login">Login</a>}
         </nav>
       </header>
+      {inboxOpen && user && user.role !== 'ADMIN' && (
+  <>
+    <div className="inbox-backdrop" onClick={() => setInboxOpen(false)} />
+    <aside className="inbox-panel" role="dialog" aria-label="Inbox">
+      <div className="inbox-head">
+        <b>📥 Inbox</b>
+        <button className="icon" onClick={() => setInboxOpen(false)} aria-label="বন্ধ করুন">✕</button>
+      </div>
+      <Inbox user={user} />
+    </aside>
+  </>
+)}
       <main key={page} className="page">{view}</main>
       <footer className="foot">Blood Donor • Connecting Donors, Saving Lives</footer>
       <Chat />

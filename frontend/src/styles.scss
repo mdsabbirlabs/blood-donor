@@ -270,3 +270,15 @@ table { width: 100%; border-collapse: collapse; th, td { padding: 0.6rem; border
   &.LOW { background: #fff1d6; color: #8a5a00; }
   &.OUT { background: var(--red-soft); color: var(--red); }
   &.pick { outline: 3px solid var(--green); } }
+  // ---------- Inbox drop-down panel ----------
+.navbtn { background: none; border: 0; padding: 0; cursor: pointer; font: inherit; font-weight: 500; color: inherit;
+  &:hover, &.on { color: var(--red); } }
+
+.inbox-backdrop { position: fixed; inset: 0; z-index: 40; }
+.inbox-panel { position: fixed; top: 4.2rem; right: 0.5rem; z-index: 45; width: min(440px, calc(100vw - 1rem)); max-height: calc(100vh - 9rem);
+  overflow-y: auto; overflow-x: hidden; background: var(--bg); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: var(--shadow); animation: panelIn 0.25s ease both;
+  .inbox-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center;
+    padding: 0.6rem 1rem; background: var(--red); color: #fff; font-weight: 700; .icon { color: #fff; font-size: 1.1rem; } }
+  section { padding: 0.6rem; }
+  .card { box-shadow: none; } }
