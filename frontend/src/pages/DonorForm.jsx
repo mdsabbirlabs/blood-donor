@@ -22,6 +22,8 @@ export default function DonorForm() {
 
   const submit = async (e) => {
     e.preventDefault(); setError('');
+    if ([nid, medical].some((f) => f && f.size > 5 * 1024 * 1024))
+  return setError('প্রতিটি ফাইল সর্বোচ্চ ৫ MB হতে পারবে। ছোট ছবি বা PDF দিন।');
     if (questions.some((q) => !answers[q.id])) return setError('স্বাস্থ্য-সংক্রান্ত সব প্রশ্নের উত্তর দিন');
 const problems = eligibilityProblems(questions, answers);
 if (problems.length) return setError('এখন আপনি রক্তদাতা হিসেবে নিবন্ধন করতে পারবেন না। ' + problems.join(' '));

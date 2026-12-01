@@ -23,6 +23,8 @@ export default function Receiver({ user }) {
 
   const submit = async (e) => {
   e.preventDefault(); setError('');
+  if (medical && medical.size > 5 * 1024 * 1024)
+  return setError('Medical report সর্বোচ্চ ৫ MB হতে পারবে। ছোট ছবি বা PDF দিন।');
   const fd = new FormData();
   Object.entries(f).forEach(([k, v]) => { if (v !== '' && v != null) fd.append(k, v); });
   if (loc.lat != null) { fd.append('lat', loc.lat); fd.append('lng', loc.lng); }

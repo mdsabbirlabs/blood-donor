@@ -1,24 +1,23 @@
 package com.blooddonner.web;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
 
-/** Lets the Vercel frontend call this API. Allowed sites come from app.cors-origins. */
+/** CORS as a servlet filter, so even a rejected upload (file too big) still carries the CORS headers. */
 @Configuration
-public class CorsConfig implements WebMvcConfigurer {
-    private final String[] origins;
-
-    public CorsConfig(@Value("${app.cors-origins:http://localhost:5173}") String origins) {
-        this.origins = origins.split("\\s*,\\s*");
-    }
-
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
-        registry.addMapping("/api/**")
-                .allowedOrigins(origins)
-                .allowedMethods("GET", "POST", "DELETE", "OPTIONS")
-                .allowedHeaders("*");
+public class CorsConfig {
+    @Bean
+    public CorsFilter corsFilter(@Value("${app.cors-origins:http://localhost:5173}") String origins) {
+        CorsConfiguration config = new CorsConfiguration();
+        for (String o : origins.split("\\s*,\\s*")) config.addAllowedOrigin(o);
+        config.addAllowedMethod("*");
+        config.addAllowedHeader("*");
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", config);
+        return new CorsFilter(source);
     }
 }
