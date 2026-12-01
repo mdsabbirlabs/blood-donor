@@ -282,3 +282,4 @@ table { width: 100%; border-collapse: collapse; th, td { padding: 0.6rem; border
     padding: 0.6rem 1rem; background: var(--red); color: #fff; font-weight: 700; .icon { color: #fff; font-size: 1.1rem; } }
   section { padding: 0.6rem; }
   .card { box-shadow: none; } }
+  .wake { position: sticky; top: 0; z-index: 60; text-align: center; padding: 0.6rem 1rem; font-weight: 600; background: #fff1d6; color: #8a5a00; }
