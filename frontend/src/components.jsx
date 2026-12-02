@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, getLocation, DIVISIONS, GROUPS } from './api.js';
+import { bn } from './bn.js';
 export const Field = ({ label, children }) => (
   <label className="field"><span>{label}</span>{children}</label>
 );
@@ -171,7 +172,7 @@ export function OtpBox({ initialOtp, resend, onChange, error, seconds = 120 }) {
       {notice && <p className="msg ok">{notice}</p>}
       <p className="otp-label">৬ digit OTP লিখুন</p>
       <OtpInput key={round} onChange={onChange} error={error} />
-      <p className={'otp-timer' + (t <= 15 ? ' low' : '')}>⏳ {mm}:{ss} পর মেয়াদ শেষ হবে, তখন নতুন OTP নিজে থেকেই আসবে।</p>
+      <p className={'otp-timer' + (t <= 15 ? ' low' : '')}>⏳ {bn(mm)}:{bn(ss)} পর মেয়াদ শেষ হবে, তখন নতুন OTP নিজে থেকেই আসবে।</p>
     </div>
   );
 }

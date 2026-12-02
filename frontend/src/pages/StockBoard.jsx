@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, GROUPS } from '../api.js';
+import { bn } from '../bn.js';
 
 export default function StockBoard() {
   const [list, setList] = useState(null);
@@ -32,11 +33,11 @@ export default function StockBoard() {
       {rows.map((h) => (
         <div key={h.id} className="card">
           <h3>🏥 {h.orgName} <span className="verified">✔ যাচাইকৃত</span></h3>
-          <small>📍 {h.area || 'এলাকা দেওয়া হয়নি'} • আপডেট: {h.updatedAt || '—'}</small>
+          <small>📍 {h.area || 'এলাকা দেওয়া হয়নি'} •  আপডেট: {h.updatedAt ? bn(h.updatedAt) : '—'}</small>
           <div className="stock-grid">
             {h.stock.map((s) => (
               <div key={s.group} className={'chip ' + s.level + (s.group === group ? ' pick' : '')}>
-                <b>{s.group}</b><span>{s.units}</span>
+                <b>{s.group}</b><span>{bn(s.units)}</span>
               </div>
             ))}
           </div>

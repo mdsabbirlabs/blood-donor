@@ -1,3 +1,4 @@
+import { bn } from '../bn.js';
 const blocking = (q, v) => {
   if (!v) return false;
   if (q.type === 'NUMBER') return Number(v) < q.min;
@@ -20,7 +21,7 @@ export default function EligibilityQuiz({ questions, answers, onChange }) {
       </small>
       {questions.map((q, i) => (
         <div key={q.id} className="q">
-          <p><b>{i + 1}.</b> {q.text}</p>
+          <p><b>{bn(i + 1)}.</b> {q.text}</p>
           {q.type === 'NUMBER' ? (
             <input type="number" min="30" max="250" placeholder="কেজি" value={answers[q.id] || ''}
               onChange={(e) => set(q.id, e.target.value)} />

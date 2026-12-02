@@ -18,6 +18,16 @@ public class ContactRequestService {
                                  ReceiverRepository receivers, Notifier notifier) {
         this.contacts = contacts; this.donors = donors; this.receivers = receivers; this.notifier = notifier;
     }
+    /** All contact requests, newest first. */
+private List<ContactRequest> newestFirst() {
+    List<ContactRequest> list = new ArrayList<>(contacts.findAll());
+    list.sort((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()));
+    return list;
+}
+
+private static String time(ContactRequest c) {
+    return c.getCreatedAt().toString().replace('T', ' ').substring(0, 16);   // 2026-12-01 13:37
+}
 
     /** Normal request: the receiver picked one donor from the list. */
     public ContactRequest send(User receiver, String donorProfileId, ReceiverRequest rr) {
@@ -104,10 +114,11 @@ public class ContactRequestService {
 
     public List<Map<String, Object>> incoming(User donor) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (ContactRequest c : contacts.findAll()) {
+        for (ContactRequest c : newestFirst()) {
             if (!c.getDonorUserId().equals(donor.getId())) continue;
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", c.getId()); m.put("from", c.getReceiverName()); m.put("status", c.getStatus().name());
+            m.put("time", time(c));
             m.put("hospital", c.getHospital()); m.put("neededDate", c.getNeededDate());
             m.put("urgency", c.getUrgency()); m.put("spamRisk", c.getSpamRisk());
             m.put("sos", c.isSos()); m.put("verifiedHospital", c.isVerifiedHospital());
@@ -115,20 +126,22 @@ public class ContactRequestService {
                     && receivers.findById(c.getRequestId()).map(r -> r.getMedicalFile() != null).orElse(false));
             out.add(m);
         }
-        out.sort((a, b) -> Boolean.compare((boolean) b.get("sos"), (boolean) a.get("sos")));   // SOS first
+       
         return out;
     }
 
     /** Phone is included ONLY while status is ACCEPTED. */
     public List<Map<String, Object>> outgoing(User receiver) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (ContactRequest c : contacts.findAll()) {
+        for (ContactRequest c : newestFirst()) {
             if (!c.getReceiverUserId().equals(receiver.getId())) continue;
             DonorProfile d = donors.findById(c.getDonorProfileId()).orElse(null);
             if (d == null) continue;
             Map<String, Object> m = new LinkedHashMap<>();
             m.put("id", c.getId()); m.put("donorName", d.getName()); m.put("bloodGroup", d.getBloodGroup());
             m.put("status", c.getStatus().name()); m.put("sos", c.isSos());
+
+            m.put("time", time(c));
             m.put("phone", c.getStatus() == Status.ACCEPTED ? d.getPhone() : null);
             out.add(m);
         }

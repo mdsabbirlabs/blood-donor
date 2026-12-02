@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { api, setToken } from './api.js';
+import { bn } from './bn.js';
 import Home from './pages/Home.jsx';
 import Auth from './pages/Auth.jsx';
 import DonorForm from './pages/DonorForm.jsx';
 import Receiver from './pages/Receiver.jsx';
 import Inbox from './pages/Inbox.jsx';
+import Notifications from './pages/Notifications.jsx';
 import Info from './pages/Info.jsx';
 import Admin from './pages/Admin.jsx';
 import Account from './pages/Account.jsx';
@@ -42,7 +44,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
   const [unread, setUnread] = useState(0);
-  const [inboxOpen, setInboxOpen] = useState(false);
+  const [panel, setPanel] = useState('');          // '' | 'notif' | 'inbox'
   const [dark, setDark] = useState(localStorage.getItem('theme') === 'dark');
 
   useEffect(() => {
@@ -65,20 +67,21 @@ export default function App() {
     return () => clearTimeout(t);
   }, []);
 
+  // unread notification count
   useEffect(() => {
     if (!user) return setUnread(0);
     api.get('/notifications').then((l) => setUnread(l.filter((n) => !n.read).length)).catch(() => {});
-  }, [user, page, inboxOpen]);
+  }, [user, page, panel]);
 
-  // close the inbox with the Esc key
+  // close the panel with the Esc key
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') setInboxOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setPanel(''); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   // close it when the page changes or the user logs out
-  useEffect(() => { setInboxOpen(false); }, [page, user]);
+  useEffect(() => { setPanel(''); }, [page, user]);
 
   const go = (p) => { location.hash = '/' + p; };
   const login = (data) => {
@@ -109,6 +112,9 @@ export default function App() {
   else if (page === 'admin') view = user.role === 'ADMIN' ? <Admin /> : <p className="msg error">শুধু admin এই পাতা দেখতে পারবেন</p>;
   else view = <Home go={go} user={user} />;
 
+  const toggle = (name) => setPanel(panel === name ? '' : name);
+  const showInbox = user && user.role !== 'ADMIN';
+
   return (
     <>
       <WakeUp />
@@ -117,9 +123,14 @@ export default function App() {
           <img src="/logo.png" alt="রক্তদাতা" className="logo" />
         </a>
         <nav>
-          {user && user.role !== 'ADMIN' && (
-            <button className={'navbtn' + (inboxOpen ? ' on' : '')} onClick={() => setInboxOpen((o) => !o)} aria-expanded={inboxOpen}>
-              📥 Inbox{unread > 0 && <b className="badge">{unread}</b>}
+          {user && (
+            <button className={'navbtn' + (panel === 'notif' ? ' on' : '')} onClick={() => toggle('notif')} aria-expanded={panel === 'notif'}>
+              🔔 Notification{unread > 0 && <b className="badge">{bn(unread)}</b>}
+            </button>
+          )}
+          {showInbox && (
+            <button className={'navbtn' + (panel === 'inbox' ? ' on' : '')} onClick={() => toggle('inbox')} aria-expanded={panel === 'inbox'}>
+              📥 Inbox
             </button>
           )}
           {user?.role === 'ADMIN' && <a href="#/admin">Admin</a>}
@@ -129,15 +140,15 @@ export default function App() {
         </nav>
       </header>
 
-      {inboxOpen && user && user.role !== 'ADMIN' && (
+      {panel && user && (panel === 'notif' || showInbox) && (
         <>
-          <div className="inbox-backdrop" onClick={() => setInboxOpen(false)} />
-          <aside className="inbox-panel" role="dialog" aria-label="Inbox">
+          <div className="inbox-backdrop" onClick={() => setPanel('')} />
+          <aside className="inbox-panel" role="dialog" aria-label={panel === 'notif' ? 'Notification' : 'Inbox'}>
             <div className="inbox-head">
-              <b>📥 Inbox</b>
-              <button className="icon" onClick={() => setInboxOpen(false)} aria-label="বন্ধ করুন">✕</button>
+              <b>{panel === 'notif' ? '🔔 Notification' : '📥 Inbox'}</b>
+              <button className="icon" onClick={() => setPanel('')} aria-label="বন্ধ করুন">✕</button>
             </div>
-            <Inbox user={user} />
+            {panel === 'notif' ? <Notifications /> : <Inbox user={user} />}
           </aside>
         </>
       )}

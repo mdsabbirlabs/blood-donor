@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, openReport } from '../api.js';
+import { bn, bnDate } from '../bn.js';
 
-const fmt = (d) =>
-  d ? new Date(d + 'T00:00:00').toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 
 export default function DonorDashboard() {
   const [p, setP] = useState(null);       // profile
@@ -18,8 +17,8 @@ export default function DonorDashboard() {
   if (!p || !h) return <div className="loading">লোড হচ্ছে...</div>;
 
   const next = p.canDonateNow
-    ? 'আপনি এখনই রক্ত দিতে পারবেন ✅'
-    : `আরও ${p.daysLeft} দিন পরে রক্ত দিতে পারবেন (${fmt(p.nextDonationDate)})`;
+  ? 'আপনি এখনই রক্ত দিতে পারবেন ✅'
+  : `আপনি ${bn(p.daysLeft)} দিন পরে, ${bnDate(p.nextDonationDate)} তারিখে আবার রক্ত দিতে পারবেন`;
 
   return (
     <div className="dash">
@@ -32,7 +31,7 @@ export default function DonorDashboard() {
         <div className="info-row"><small>📍 ঠিকানা</small><b>{p.address}</b></div>
         <div className="info-row"><small>🩸 রক্তের গ্রুপ</small><b>{p.bloodGroup}</b></div>
         <div className="info-row"><small>📅 শেষ রক্তদান</small><b>{p.lastDonation ? fmt(p.lastDonation) : 'এখনো দেননি'}</b></div>
-        <div className="info-row"><small>🔢 মোট রক্তদান (নিশ্চিত)</small><b>{p.donationCount} বার</b></div>
+        <div className="info-row"><small>🔢 মোট রক্তদান (নিশ্চিত)</small><b>{bn(p.donationCount)} বার</b></div>
         <p className={'next' + (p.canDonateNow ? ' ok' : '')}>{next}</p>
 
         <label className="switch">
@@ -65,7 +64,7 @@ export default function DonorDashboard() {
         {h.total > 0 && (
           <div className="pager">
             <button className="btn small ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← আগের</button>
-            <small>পাতা {h.page + 1} / {h.totalPages} (মোট {h.total}টি)</small>
+            <small>পাতা {bn(h.page + 1)} / {bn(h.totalPages)} (মোট {bn(h.total)}টি)</small>
             <button className="btn small" disabled={page >= h.totalPages - 1} onClick={() => setPage(page + 1)}>পরের →</button>
           </div>
         )}

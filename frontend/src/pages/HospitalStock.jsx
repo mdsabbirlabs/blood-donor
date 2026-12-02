@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, GROUPS } from '../api.js';
+import { bn } from '../bn.js';
 import { AreaField, Msg } from '../components.jsx';
 
 const levelText = { OK: 'ভালো', LOW: 'কম', OUT: 'শেষ' };
@@ -62,12 +63,12 @@ export default function HospitalStock() {
           ))}
         </div>
         <small>
-          {d.low} ব্যাগ বা কম হলে "কম", ০ হলে "শেষ"। কোনো গ্রুপ "ভালো" থেকে "কম"-এ নামলে ২০ কিমির মধ্যে available donor-দের (সর্বোচ্চ ৩০ জন) alert যায়, এক গ্রুপের জন্য দিনে একবার।
+          {bn(d.low)} ব্যাগ বা কম হলে "কম", ০ হলে "শেষ"। কোনো গ্রুপ "ভালো" থেকে "কম"-এ নামলে ২০ কিমির মধ্যে available donor-দের (সর্বোচ্চ ৩০ জন) alert যায়, এক গ্রুপের জন্য দিনে একবার।
           আপনার অ্যাকাউন্টের ফোন নম্বর "রক্তের মজুদ" পাতায় দেখা যাবে।
         </small>
         <Msg error={msg.error} ok={msg.ok} />
         <button className="btn" onClick={saveStock}>মজুদ সেভ করুন</button>
-        {d.updatedAt && <small>শেষ আপডেট: {d.updatedAt}</small>}
+        {d.updatedAt && <small> শেষ আপডেট: {bn(d.updatedAt)}</small>}
       </div>
     </section>
   );

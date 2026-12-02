@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, openFile } from '../api.js';
 import { Msg } from '../components.jsx';
+import { bn } from '../bn.js';
 
 export default function Admin() {
   const [stats, setStats] = useState({});
@@ -25,7 +26,7 @@ export default function Admin() {
   return (
     <section>
       <div className="grid stats">
-        {labels.map(([k, t]) => <div key={k} className="card stat"><b>{stats[k] ?? 0}</b><span>{t}</span></div>)}
+        {labels.map(([k, t]) => <div key={k} className="card stat"><b>{bn(stats[k] ?? 0)}</b><span>{t}</span></div>)}
       </div>
       <Msg error={error} />
 
@@ -35,7 +36,7 @@ export default function Admin() {
         {pending.map((d) => (
           <div key={d.id} className="pending">
             <div>
-              <b>{d.name}</b> • {d.bloodGroup} • বয়স {d.age} • {d.phone}
+              <b>{d.name}</b> • {d.bloodGroup} • বয়স {bn(d.age)} • {d.phone}
               <small>{d.area} — {d.address}</small>
             </div>
             <div className="actions">

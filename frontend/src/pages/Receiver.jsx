@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '../api.js';
+import { bn, bnDate } from '../bn.js';
 import { Field, BloodSelect, AreaField, Msg } from '../components.jsx';
 
 export const urgencyText = { NORMAL: 'সাধারণ', URGENT: 'জরুরি', CRITICAL: 'অতি জরুরি' };
@@ -102,7 +103,7 @@ export default function Receiver({ user }) {
             </button>
             {sos && (
               <p className="msg ok">
-                🚨 {sos.radiusKm} কিমির মধ্যে নতুন {sos.newlyAlerted} জন donor-কে alert দেওয়া হয়েছে (মোট {sos.totalAlerted} জন)।{' '}
+                🚨 {sos.radiusKm} কিমির মধ্যে নতুন {bn(sos.newlyAlerted)} জন donor-কে alert দেওয়া হয়েছে (মোট {bn(sos.totalAlerted)} জন alert পেয়েছেন)।{' '}
                 {sos.level < sos.maxLevel ? '১০ মিনিটে কেউ রাজি না হলে system নিজে দূরত্ব বাড়াবে।' : 'সর্বোচ্চ দূরত্ব পর্যন্ত পাঠানো হয়েছে।'}
               </p>
             )}
@@ -114,7 +115,7 @@ export default function Receiver({ user }) {
         <>
           {result.nearby.length + result.far.length + result.unavailable.length === 0 && (
             <p className="msg error">
-              এই গ্রুপের জন্য মানানসই কোনো approved donor পাওয়া যায়নি (মোট approved donor: {result.approvedDonors})।
+              এই গ্রুপের জন্য মানানসই কোনো approved donor পাওয়া যায়নি (মোট approved donor: {bn(result.approvedDonors)})।
               Donor আসতে হলে তাকে আলাদা রক্তদাতা অ্যাকাউন্ট খুলে profile জমা দিতে হবে এবং Admin approve করতে হবে।
             </p>
           )}
@@ -130,7 +131,7 @@ export default function Receiver({ user }) {
 function Section({ title, list, sent, contact, disabled }) {
   return (
     <div className="card">
-      <h3>{title} ({list.length})</h3>
+      <h3>{title} ({bn(list.length)})</h3>
       {list.length === 0 && <p className="muted">কেউ নেই</p>}
       <div className="grid">
         {list.map((d, i) => (
@@ -138,8 +139,8 @@ function Section({ title, list, sent, contact, disabled }) {
             <span className="group">{d.bloodGroup}</span>
             <div>
               <b>{d.name}</b>
-              <small>{d.area} • {d.distanceKm} কিমি</small>
-              {d.availableFrom && <small>আবার দিতে পারবেন: {d.availableFrom}</small>}
+              <small>{d.area} • {bn(d.distanceKm)} কিমি</small>
+              {d.availableFrom && <small>আবার দিতে পারবেন: {bnDate(d.availableFrom)}</small>}
               {disabled && !d.availableFrom && <small>donor এখন বন্ধ রেখেছেন</small>}
             </div>
             {!disabled && (sent[d.id]
