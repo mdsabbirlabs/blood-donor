@@ -31,7 +31,7 @@ public class AuthService {
     return users.findAll().stream().filter(x -> x.getPhone().equals(p)).toList();
 }
 private String typeLabel(String type) {
-    return switch (type) { case "DONOR" -> "রক্তদাতা"; case "RECEIVER" -> "রক্তগ্রহীতা"; case "HOSPITAL" -> "হাসপাতাল"; default -> type; };
+    return switch (type) { case "DONOR" -> "রক্তদাতা"; case "RECEIVER" -> "রক্তগ্রহীতা"; case "HOSPITAL" -> "হাসপাতালের"; case "ADMIN" -> "Admin"; default -> type; };
 }
     private void checkPhone(String phone) {
         if (phone == null || !phone.matches("01\\d{9}"))
@@ -66,13 +66,17 @@ if (sameTypeExists)
     }
 
     // ----- login -----
-    public Map<String, Object> login(String username, String password) {
-        User u = byUsername(username == null ? "" : username)
-                .filter(x -> encoder.matches(password == null ? "" : password, x.getPasswordHash()))
-                .orElseThrow(() -> new ApiException(401, "Username বা password ভুল"));
-        if (u.isBlocked()) throw new ApiException(403, "আপনার অ্যাকাউন্ট ব্লক করা হয়েছে");
-        return session(u);
-    }
+    public Map<String, Object> login(String username, String password, String type) {
+    User u = byUsername(username == null ? "" : username)
+            .filter(x -> encoder.matches(password == null ? "" : password, x.getPasswordHash()))
+            .orElseThrow(() -> new ApiException(401, "Username বা password ভুল"));
+    if (u.isBlocked()) throw new ApiException(403, "আপনার অ্যাকাউন্ট ব্লক করা হয়েছে");
+    // each login page accepts only its own kind of account
+    if (type != null && !type.isBlank() && !type.equals(u.getAccountType()))
+        throw new ApiException(403, "এই অ্যাকাউন্টটি " + typeLabel(u.getAccountType())
+                + " অ্যাকাউন্ট। সঠিক পাতা থেকে login করুন।");
+    return session(u);
+}
 
     // ----- forgot username / password -----
     public String startRecovery(String phone) {

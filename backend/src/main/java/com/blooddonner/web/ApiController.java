@@ -117,7 +117,7 @@ public Map<String, Object> resendSignup(@RequestBody Map<String, String> b) {
 }
     @PostMapping("/auth/login")
     public Map<String, Object> login(@RequestBody Map<String, String> b) {
-        return auth.login(b.get("username"), b.get("password"));
+       return auth.login(b.get("username"), b.get("password"), b.get("type"));
     }
     @PostMapping("/auth/forgot/otp")
     public Map<String, Object> forgotOtp(@RequestBody Map<String, String> b) {

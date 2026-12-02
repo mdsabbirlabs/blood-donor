@@ -97,8 +97,11 @@ export default function App() {
   // pages that need login
   const needLogin = ['donor', 'receiver', 'inbox', 'admin', 'account', 'stock', 'hospital-stock', 'info', 'aftercare'];
   let view;
-  if (needLogin.includes(page) && !user) view = <Auth onLogin={login} notice="এই পাতা দেখতে আগে login করুন" />;
-  else if (page === 'login') view = <Auth onLogin={login} />;
+if (needLogin.includes(page) && !user) view = <Home go={go} user={null} notice="এই পাতা দেখতে আগে নিচ থেকে আপনার ধরন বেছে login করুন।" />;
+else if (page === 'login') view = <Auth onLogin={login} role="ADMIN" />;                  // admin only (footer link)
+else if (page.startsWith('login-')) view = user
+  ? <Home go={go} user={user} />                                                           // already logged in
+  : <Auth onLogin={login} role={page.slice(6).toUpperCase()} />;                          // login-donor -> DONOR
   else if (page === 'donor') view = user.accountType === 'DONOR' ? <DonorForm /> : <p className="msg error">এই পাতা শুধু রক্তদাতাদের জন্য</p>;
   else if (page === 'receiver') view = ['RECEIVER', 'HOSPITAL'].includes(user.accountType) ? <Receiver user={user} /> : <p className="msg error">এই পাতা শুধু রক্তগ্রহীতা ও হাসপাতালের জন্য</p>;
   else if (page === 'inbox') view = user.role === 'ADMIN' ? <p className="msg error">Admin-এর Inbox নেই</p> : <Inbox user={user} />;
@@ -136,7 +139,7 @@ export default function App() {
           {user?.role === 'ADMIN' && <a href="#/admin">Admin</a>}
           <button className="icon" onClick={() => setDark(!dark)} aria-label="Day / Night">{dark ? '☀️' : '🌙'}</button>
           {user ? <a className="btn small" href="#/account">Account</a>
-                : <a className="btn small" href="#/login">Login</a>}
+                : <a className="btn small" href="#/home">Login</a>}
         </nav>
       </header>
 
@@ -154,7 +157,10 @@ export default function App() {
       )}
 
       <main key={page} className="page">{view}</main>
-      <footer className="foot">Blood Donner • OOP Project • Daffodil International University</footer>
+      <footer className="foot">
+  Blood Donor • Connecting Donors, Saving Lives
+  {!user && <> • <a href="#/login">Admin</a></>}
+</footer>
       <Chat />
     </>
   );
