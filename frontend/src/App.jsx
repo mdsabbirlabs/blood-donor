@@ -97,11 +97,12 @@ export default function App() {
   // pages that need login
   const needLogin = ['donor', 'receiver', 'inbox', 'admin', 'account', 'stock', 'hospital-stock', 'info', 'aftercare'];
   let view;
-if (needLogin.includes(page) && !user) view = <Home go={go} user={null} notice="এই পাতা দেখতে আগে নিচ থেকে আপনার ধরন বেছে login করুন।" />;
-else if (page === 'login') view = <Auth onLogin={login} role="ADMIN" />;                  // admin only (footer link)
-else if (page.startsWith('login-')) view = user
-  ? <Home go={go} user={user} />                                                           // already logged in
-  : <Auth onLogin={login} role={page.slice(6).toUpperCase()} />;                          // login-donor -> DONOR
+  if (needLogin.includes(page) && !user)
+    view = <Home go={go} user={null} notice="এই পাতা দেখতে আগে নিচ থেকে আপনার ধরন বেছে login করুন।" />;
+  else if (page === 'login')                                   // admin only (footer link)
+    view = user ? <Home go={go} user={user} /> : <Auth onLogin={login} role="ADMIN" />;
+  else if (page.startsWith('login-'))                          // login-donor, login-receiver, login-hospital
+    view = user ? <Home go={go} user={user} /> : <Auth onLogin={login} role={page.slice(6).toUpperCase()} />;
   else if (page === 'donor') view = user.accountType === 'DONOR' ? <DonorForm /> : <p className="msg error">এই পাতা শুধু রক্তদাতাদের জন্য</p>;
   else if (page === 'receiver') view = ['RECEIVER', 'HOSPITAL'].includes(user.accountType) ? <Receiver user={user} /> : <p className="msg error">এই পাতা শুধু রক্তগ্রহীতা ও হাসপাতালের জন্য</p>;
   else if (page === 'inbox') view = user.role === 'ADMIN' ? <p className="msg error">Admin-এর Inbox নেই</p> : <Inbox user={user} />;
@@ -158,9 +159,9 @@ else if (page.startsWith('login-')) view = user
 
       <main key={page} className="page">{view}</main>
       <footer className="foot">
-  Blood Donor • Connecting Donors, Saving Lives
-  {!user && <> • <a href="#/login">Admin</a></>}
-</footer>
+       Blood Donor • Connecting Donors, Saving Lives
+        {!user && <> • <a href="#/login">Admin login</a></>}
+      </footer>
       <Chat />
     </>
   );
