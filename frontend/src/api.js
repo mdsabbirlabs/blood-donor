@@ -52,9 +52,46 @@ export const getLocation = () =>
     navigator.geolocation.getCurrentPosition(
       (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
       () => resolve(null),
-      { timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   });
 
 export const GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 export const DIVISIONS = ['ঢাকা', 'চট্টগ্রাম', 'রাজশাহী', 'খুলনা', 'বরিশাল', 'সিলেট', 'রংপুর', 'ময়মনসিংহ'];
+
+// ---- Coordinates -> area name. Tried from the browser (the user's own connection), with backups. ----
+const timedFetch = async (url, ms = 6000) => {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try { return await fetch(url, { signal: ctrl.signal }); } finally { clearTimeout(t); }
+};
+const first = (obj, keys) => keys.map((k) => obj[k]).find(Boolean);
+const unique = (list) => list.filter(Boolean).filter((v, i, a) => a.indexOf(v) === i);
+
+export async function reverseGeocode(lat, lng) {
+  const providers = [
+    // 1) OpenStreetMap
+    async () => {
+      const r = await timedFetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&accept-language=bn&lat=${lat}&lon=${lng}`);
+      if (!r.ok) return '';
+      const a = (await r.json()).address || {};
+      return unique([
+        first(a, ['neighbourhood', 'suburb', 'quarter', 'city_district', 'hamlet', 'village', 'town']),
+        first(a, ['county', 'city', 'state_district', 'state']),
+      ]).join(', ');
+    },
+    // 2) BigDataCloud (free, made for use from the browser)
+    async () => {
+      const r = await timedFetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=bn`);
+      if (!r.ok) return '';
+      const d = await r.json();
+      return unique([d.locality, d.city || d.principalSubdivision]).join(', ');
+    },
+    // 3) our own backend
+    async () => (await api.get(`/geo/reverse?lat=${lat}&lng=${lng}`)).area || '',
+  ];
+  for (const ask of providers) {
+    try { const name = await ask(); if (name) return name; } catch { /* try the next one */ }
+  }
+  return '';
+}

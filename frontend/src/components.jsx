@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, getLocation, DIVISIONS, GROUPS } from './api.js';
+import { api, getLocation, reverseGeocode, DIVISIONS, GROUPS } from './api.js';
 import { bn } from './bn.js';
 export const Field = ({ label, children }) => (
   <label className="field"><span>{label}</span>{children}</label>
@@ -68,11 +68,10 @@ export function AreaField({ label, value, onChange, onCoords }) {
       return setNote('অবস্থান পাওয়া যায়নি (browser-এ location permission দিন)। এলাকার নাম নিজে লিখুন।');
     }
     onCoords({ lat: pos.lat, lng: pos.lng });
-    try {
-      const r = await api.get(`/geo/reverse?lat=${pos.lat}&lng=${pos.lng}`);
-      if (r.area) { onChange(r.area); setNote('✔ আপনার এলাকা পাওয়া গেছে'); }
-      else setNote('✔ অবস্থান পাওয়া গেছে, কিন্তু এলাকার নাম পাওয়া যায়নি। নিজে লিখুন।');
-    } catch { setNote('✔ অবস্থান পাওয়া গেছে, এলাকার নাম নিজে লিখুন।'); }
+    setNote('📍 অবস্থান পাওয়া গেছে, এলাকার নাম খোঁজা হচ্ছে...');
+    const name = await reverseGeocode(pos.lat, pos.lng);
+    if (name) { onChange(name); setNote('✔ আপনার এলাকা পাওয়া গেছে। ভুল হলে নিজে বদলাতে পারেন।'); }
+    else setNote('✔ অবস্থান পাওয়া গেছে, কিন্তু এলাকার নাম পাওয়া যায়নি। নিজে নাম লিখুন (আপনার GPS অবস্থান সেভ থাকবে)।');
     setBusy(false);
   };
 
@@ -80,15 +79,18 @@ export function AreaField({ label, value, onChange, onCoords }) {
     <div className="field">
       <span>{label}</span>
       <div className="area-row">
-        {/* typing by hand drops the GPS point, so the typed area is used */}
+        {/* editing an existing name drops the GPS point (the typed area is used instead);
+            typing into an empty box keeps the GPS point */}
         <input value={value} required
-          onChange={(e) => { onChange(e.target.value); onCoords({ lat: null, lng: null }); }} />
+          onChange={(e) => { onChange(e.target.value); if (value) onCoords({ lat: null, lng: null }); }} />
         <button type="button" className="btn ghost small" onClick={detect} disabled={busy}>📍 আমার অবস্থান</button>
       </div>
       {note && <small>{note}</small>}
     </div>
   );
-}/** 6 separate OTP boxes: auto-jump, backspace, paste, and a small animation. */
+}
+
+/** 6 separate OTP boxes: auto-jump, backspace, paste, and a small animation. */
 export function OtpInput({ onChange, length = 6, error, compact = false, autoFocus = true }) {
   const [digits, setDigits] = useState(Array(length).fill(''));
   const refs = useRef([]);
