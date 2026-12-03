@@ -140,7 +140,7 @@ export default function App() {
           {user?.role === 'ADMIN' && <a href="#/admin">Admin</a>}
           <button className="icon" onClick={() => setDark(!dark)} aria-label="Day / Night">{dark ? '☀️' : '🌙'}</button>
           {user ? <a className="btn small" href="#/account">Account</a>
-                : <a className="btn small" href="#/home">Login</a>}
+      : <a className="btn small ghost" href="#/login">🔐 Admin Login</a>}
         </nav>
       </header>
 
@@ -158,11 +158,9 @@ export default function App() {
       )}
 
       <main key={page} className="page">{view}</main>
-      <footer className="foot">
-       Blood Donor • Connecting Donors, Saving Lives
-        {!user && <> • <a href="#/login">Admin login</a></>}
-      </footer>
+      <footer className="foot">Blood Donor • Connecting Donors, Saving Lives</footer>
       <Chat />
     </>
   );
 }
+
