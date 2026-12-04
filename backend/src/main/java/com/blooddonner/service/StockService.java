@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 /** Hospital blood stock: the hospital updates it, logged-in users can see it, low stock alerts nearby donors. */
 @Service
 public class StockService {
-    public static final int LOW = 3;                        // 0 = OUT, 1..LOW = LOW, more = OK
+    public static final int LOW = 5;                        // 0 = OUT, 1..LOW = LOW, more = OK
     private static final double ALERT_RADIUS_KM = 20;
     private static final int MAX_DONORS_ALERTED = 30;
     private static final long ALERT_COOLDOWN_HOURS = 24;    // each donor gets this hospital/group alert at most once per 24 hours
