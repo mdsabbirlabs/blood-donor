@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 
 /** Hospital blood stock: the hospital updates it, logged-in users can see it, low stock alerts nearby donors. */
 @Service
@@ -13,7 +14,7 @@ public class StockService {
     public static final int LOW = 3;                        // 0 = OUT, 1..LOW = LOW, more = OK
     private static final double ALERT_RADIUS_KM = 20;
     private static final int MAX_DONORS_ALERTED = 30;
-    private static final long ALERT_COOLDOWN_HOURS = 24;    // same hospital + same group: one alert a day
+    private static final long ALERT_COOLDOWN_HOURS = 24;    // each donor gets this hospital/group alert at most once per 24 hours
     private static final DateTimeFormatter SHOW = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final UserRepository users;
@@ -70,11 +71,11 @@ public class StockService {
         h.setStockUpdatedAt(LocalDateTime.now().format(SHOW));
 
         Map<String, Integer> alerted = new LinkedHashMap<>();
-        boolean canAlert = h.isVerified() && h.getLat() != null && h.getLng() != null;
-        if (canAlert && !old.isEmpty()) {                      // the very first save never sends alerts
+        boolean canAlert = h.isVerified() && !h.isBlocked() && h.getLat() != null && h.getLng() != null;
+        if (canAlert) {
+            // Send immediately whenever the updated stock is low. Per-donor cooldown prevents duplicates.
             for (String g : BloodRules.GROUPS) {
-                boolean wasFine = old.getOrDefault(g, 0) > LOW;
-                if (wasFine && next.get(g) <= LOW) {
+                if (next.get(g) <= LOW) {
                     int n = alertDonors(h, g, next.get(g));
                     if (n > 0) alerted.put(g, n);
                 }
@@ -84,23 +85,53 @@ public class StockService {
         return Map.of("saved", true, "alerted", alerted);
     }
 
+    /** Re-check low stock every five minutes. A donor is notified again only after their 24-hour cooldown. */
+    @Scheduled(fixedDelay = 5 * 60 * 1000L, initialDelay = 60 * 1000L)
+    public void sendDailyLowStockReminders() {
+        for (User user : users.findAll()) {
+            if (!(user instanceof Hospital h) || !h.isVerified() || h.isBlocked()
+                    || h.getLat() == null || h.getLng() == null) continue;
+
+            boolean changed = false;
+            for (String group : BloodRules.GROUPS) {
+                int units = h.getStock().getOrDefault(group, 0);
+                if (units <= LOW) {
+                    int sent = alertDonors(h, group, units);
+                    if (sent > 0) changed = true;
+                }
+            }
+            if (changed) users.save(h);
+        }
+    }
+
     private int alertDonors(Hospital h, String group, int units) {
-        String last = h.getLastAlert().get(group);
-        if (last != null && LocalDateTime.parse(last).isAfter(LocalDateTime.now().minusHours(ALERT_COOLDOWN_HOURS))) return 0;
 
         ReceiverRequest need = new ReceiverRequest();           // only used to reuse the donor matcher
         need.setUserId(h.getId()); need.setBloodGroup(group);
         need.setLat(h.getLat()); need.setLng(h.getLng());
 
         int sent = 0;
+        LocalDateTime now = LocalDateTime.now();
         for (DonorMatcher.Candidate c : matcher.eligible(need)) {   // approved, compatible, available, nearest first
             if (c.km() > ALERT_RADIUS_KM || sent >= MAX_DONORS_ALERTED) break;
+
+            // Keep a separate timestamp for each donor + blood group in this hospital.
+            String alertKey = group + "::" + c.donor().getUserId();
+            String last = h.getLastAlert().get(alertKey);
+            if (last != null) {
+                try {
+                    if (LocalDateTime.parse(last).isAfter(now.minusHours(ALERT_COOLDOWN_HOURS))) continue;
+                } catch (java.time.format.DateTimeParseException ignored) {
+                    // Ignore malformed legacy timestamps and allow the alert.
+                }
+            }
+
             notifier.notifyUser(c.donor().getUserId(),
                     "🏥 " + h.getOrgName() + " (" + h.getArea() + ") এ " + group + " রক্ত কমে গেছে (এখন " + units
                     + " ব্যাগ)। রক্ত দিতে পারলে হাসপাতালে যোগাযোগ করুন। ঠিকানা ও ফোন 'রক্তের মজুদ' পাতায় আছে।");
+            h.getLastAlert().put(alertKey, now.toString());
             sent++;
         }
-        if (sent > 0) h.getLastAlert().put(group, LocalDateTime.now().toString());
         return sent;
     }
 
