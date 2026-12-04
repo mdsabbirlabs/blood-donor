@@ -9,6 +9,7 @@ import Inbox from './pages/Inbox.jsx';
 import Notifications from './pages/Notifications.jsx';
 import Info from './pages/Info.jsx';
 import Admin from './pages/Admin.jsx';
+import AdminUsers from './pages/AdminUsers.jsx';
 import Account from './pages/Account.jsx';
 import Chat from './pages/Chat.jsx';
 import AfterCare from './pages/AfterCare.jsx';
@@ -95,7 +96,7 @@ export default function App() {
   if (!ready) return (<><WakeUp /><div className="loading">লোড হচ্ছে...</div></>);
 
   // pages that need login
-  const needLogin = ['donor', 'receiver', 'inbox', 'admin', 'account', 'stock', 'hospital-stock', 'info', 'aftercare'];
+  const needLogin = ['donor', 'receiver', 'inbox', 'admin', 'account', 'stock', 'hospital-stock', 'info', 'aftercare', 'admin-users-donor', 'admin-users-hospital', 'admin-users-recipient'];
   let view;
   if (needLogin.includes(page) && !user)
     view = <Home go={go} user={null} notice="এই পাতা দেখতে আগে নিচ থেকে আপনার ধরন বেছে login করুন।" />;
@@ -114,6 +115,12 @@ export default function App() {
   else if (page === 'stock') view = <StockBoard />;
   else if (page === 'hospital-stock') view = user.accountType === 'HOSPITAL' ? <HospitalStock /> : <p className="msg error">এই পাতা শুধু হাসপাতালের জন্য</p>;
   else if (page === 'admin') view = user.role === 'ADMIN' ? <Admin /> : <p className="msg error">শুধু admin এই পাতা দেখতে পারবেন</p>;
+  else if (page.startsWith('admin-users-')) {
+  const category = page.slice('admin-users-'.length);
+  view = user.role === 'ADMIN' && ['donor', 'hospital', 'recipient'].includes(category)
+    ? <AdminUsers category={category} />
+    : <p className="msg error">শুধু admin এই পাতা দেখতে পারবেন</p>;
+}
   else view = <Home go={go} user={user} />;
 
   const toggle = (name) => setPanel(panel === name ? '' : name);

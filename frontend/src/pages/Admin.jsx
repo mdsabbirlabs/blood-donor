@@ -3,6 +3,12 @@ import { api, openFile } from '../api.js';
 import { Msg } from '../components.jsx';
 import { bn } from '../bn.js';
 
+const userGroups = [
+  { key: 'donor', title: 'রক্তদাতা', subtitle: 'Blood Donor', type: 'DONOR', icon: '🩸', href: '#/admin-users-donor' },
+  { key: 'hospital', title: 'হাসপাতাল / ব্লাড ব্যাংক', subtitle: 'Hospital / Blood Bank', type: 'HOSPITAL', icon: '🏥', href: '#/admin-users-hospital' },
+  { key: 'recipient', title: 'রক্তগ্রহীতা', subtitle: 'Blood Recipient', type: 'RECEIVER', icon: '🧑‍🤝‍🧑', href: '#/admin-users-recipient' },
+];
+
 export default function Admin() {
   const [stats, setStats] = useState({});
   const [pending, setPending] = useState([]);
@@ -17,12 +23,15 @@ export default function Admin() {
     setUsers(await api.get('/admin/users'));
     setHospitals(await api.get('/admin/hospitals/pending'));
   };
-  
-  useEffect(() => { load(); }, []);
 
-  const act = async (fn) => { setError(''); try { await fn(); await load(); } catch (e) { setError(e.message); } };
+  useEffect(() => { load().catch((e) => setError(e.message)); }, []);
+  const act = async (fn) => {
+    setError('');
+    try { await fn(); await load(); } catch (e) { setError(e.message); }
+  };
 
   const labels = [['total', 'মোট donor'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected']];
+
   return (
     <section>
       <div className="grid stats">
@@ -35,10 +44,7 @@ export default function Admin() {
         {pending.length === 0 && <p className="muted">কোনো pending profile নেই</p>}
         {pending.map((d) => (
           <div key={d.id} className="pending">
-            <div>
-              <b>{d.name}</b> • {d.bloodGroup} • বয়স {bn(d.age)} • {d.phone}
-              <small>{d.area} — {d.address}</small>
-            </div>
+            <div><b>{d.name}</b> • {d.bloodGroup} • বয়স {bn(d.age)} • {d.phone}<small>{d.area} — {d.address}</small></div>
             <div className="actions">
               <button className="btn small ghost" onClick={() => openFile(d.nidFile)}>NID দেখুন</button>
               <button className="btn small ghost" onClick={() => openFile(d.medicalFile)}>Medical দেখুন</button>
@@ -53,41 +59,40 @@ export default function Admin() {
       </div>
 
       <div className="card">
-        <div className="card">
-  <h2>হাসপাতাল যাচাই (Pending)</h2>
-  {hospitals.length === 0 && <p className="muted">কোনো pending হাসপাতাল নেই</p>}
-  {hospitals.map((h) => (
-    <div key={h.id} className="pending">
-      <div><b>{h.orgName}</b> • {h.username} • {h.phone}</div>
-      <div className="actions">
-        <button className="btn small ghost" onClick={() => openFile(h.file)}>📄 Document দেখুন</button>
-        <button className="btn small" onClick={() => act(() => api.post(`/admin/hospitals/${h.id}/approve`))}>✔ Approve</button>
-      </div>
-      <div className="actions">
-        <input placeholder="বাতিলের কারণ (আবশ্যক)" value={reasons[h.id] || ''}
-          onChange={(e) => setReasons({ ...reasons, [h.id]: e.target.value })} />
-        <button className="btn small danger"
-          onClick={() => act(() => api.post(`/admin/hospitals/${h.id}/reject`, { reason: reasons[h.id] }))}>✖ Reject</button>
-      </div>
-    </div>
-  ))}
-</div>
-        <h2>ব্যবহারকারী</h2>
-        {users.map((u) => (
-          <div key={u.id} className="row">
-            <span><b>{u.username}</b> • {u.phone}
-              {u.accountType === 'HOSPITAL' && <small>🏨 {u.orgName} {u.verified ? '✔ যাচাইকৃত' : '(যাচাই বাকি)'}</small>}
-            </span>
-            {u.accountType === 'HOSPITAL' && u.verified && (
-  <button className="btn small ghost" onClick={() => act(() => api.post(`/admin/users/${u.id}/verify`, { verified: false }))}>
-    Verify বাতিল
-  </button>
-)}
-            <button className={'btn small' + (u.blocked ? '' : ' danger')} onClick={() => act(() => api.post(`/admin/users/${u.id}/block`, { blocked: !u.blocked }))}>
-              {u.blocked ? 'Unblock' : 'Block'}
-            </button>
+        <h2>হাসপাতাল যাচাই (Pending)</h2>
+        {hospitals.length === 0 && <p className="muted">কোনো pending হাসপাতাল নেই</p>}
+        {hospitals.map((h) => (
+          <div key={h.id} className="pending">
+            <div><b>{h.orgName}</b> • {h.username} • {h.phone}</div>
+            <div className="actions">
+              <button className="btn small ghost" onClick={() => openFile(h.file)}>📄 Document দেখুন</button>
+              <button className="btn small" onClick={() => act(() => api.post(`/admin/hospitals/${h.id}/approve`))}>✔ Approve</button>
+            </div>
+            <div className="actions">
+              <input placeholder="বাতিলের কারণ (আবশ্যক)" value={reasons[h.id] || ''} onChange={(e) => setReasons({ ...reasons, [h.id]: e.target.value })} />
+              <button className="btn small danger" onClick={() => act(() => api.post(`/admin/hospitals/${h.id}/reject`, { reason: reasons[h.id] }))}>✖ Reject</button>
+            </div>
           </div>
         ))}
+      </div>
+
+      <div className="card">
+        <h2>ব্যবহারকারী</h2>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '1rem', alignItems: 'stretch' }} className="admin-user-cards">
+          {userGroups.map((group) => {
+            const count = users.filter((u) => u.accountType === group.type).length;
+            return (
+              <div key={group.key} className="card" style={{ margin: 0, display: 'flex', flexDirection: 'column', gap: '.65rem', minWidth: 0 }}>
+                <div style={{ fontSize: '1.8rem' }}>{group.icon}</div>
+                <h3 style={{ margin: 0, fontSize: '1.05rem' }}>{group.title}</h3>
+                <b style={{ fontSize: '1.8rem', lineHeight: 1.2 }}>{bn(count)}</b>
+                <span className="muted" style={{ fontSize: '.85rem' }}>{group.subtitle} accounts</span>
+                <a className="btn small ghost" href={group.href} target="_blank" rel="noopener noreferrer" style={{ textAlign: 'center', marginTop: 'auto' }}>View all</a>
+              </div>
+            );
+          })}
+        </div>
+        <style>{`@media (max-width: 700px) { .admin-user-cards { grid-template-columns: 1fr !important; } } @media (min-width: 701px) and (max-width: 950px) { .admin-user-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }`}</style>
       </div>
     </section>
   );
