@@ -39,7 +39,7 @@ private String typeLabel(String type) {
     }
 
     // ----- signup -----
-    public String startSignup(String username, String phone, String password, String type, String orgName) {
+    public synchronized String startSignup(String username, String phone, String password, String type, String orgName) {
         if (!Member.DONOR.equals(type) && !Member.RECEIVER.equals(type) && !Hospital.TYPE.equals(type))
             throw new ApiException(400, "আগে আপনি কে — রক্তদাতা, রক্তগ্রহীতা না হাসপাতাল — তা বেছে নিন");
         if (Hospital.TYPE.equals(type) && (orgName == null || orgName.trim().length() < 3))
@@ -49,18 +49,23 @@ private String typeLabel(String type) {
         checkPhone(phone);
         if (password == null || password.length() < 8) throw new ApiException(400, "Password কমপক্ষে ৮ অক্ষরের হতে হবে");
         if (byUsername(username).isPresent()) throw new ApiException(409, "এই username আগেই নেওয়া হয়েছে");
-        boolean sameTypeExists = users.findAll().stream()
-        .anyMatch(x -> x.getPhone().equals(phone) && x.getAccountType().equals(type));
-if (sameTypeExists)
-    throw new ApiException(409, "এই নম্বর দিয়ে আগেই একটি " + typeLabel(type) + " অ্যাকাউন্ট খোলা আছে");
+        // One phone number can belong to only one account across all account types.
+        if (!allByPhone(phone).isEmpty() || pending.containsKey(phone))
+            throw new ApiException(409, "এই মোবাইল নম্বর দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি করা হয়েছে।");
+
         pending.put(phone, new String[]{username, encoder.encode(password), type, orgName == null ? "" : orgName.trim()});
         return otp.generate(phone);
     }
 
-    public Map<String, Object> finishSignup(String phone, String code) {
+    public synchronized Map<String, Object> finishSignup(String phone, String code) {
         otp.verify(phone, code);
         String[] p = pending.remove(phone);
         if (p == null) throw new ApiException(400, "আবার signup করুন");
+
+        // Re-check after OTP verification so a phone cannot be registered twice.
+        if (!allByPhone(phone).isEmpty())
+            throw new ApiException(409, "এই মোবাইল নম্বর দিয়ে ইতিমধ্যে একটি অ্যাকাউন্ট তৈরি করা হয়েছে।");
+
         User u = Hospital.TYPE.equals(p[2]) ? new Hospital(p[0], phone, p[1], p[3]) : new Member(p[0], phone, p[1], p[2]);
         return session(users.save(u));
     }
