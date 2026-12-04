@@ -14,6 +14,7 @@ export default function AdminUsers({ category }) {
   const config = categories[category] || { title: 'অজানা account category', type: '__INVALID__' };
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
@@ -32,6 +33,18 @@ export default function AdminUsers({ category }) {
     try { await fn(); await load(); } catch (e) { setError(e.message); }
   };
 
+  const sendReminder = async (userId) => {
+  setError('');
+  setSuccess('');
+
+  try {
+    await api.post(`/admin/users/${userId}/verification-reminder`);
+    setSuccess('Verification reminder sent successfully!');
+  } catch (e) {
+    setError(e.message);
+  }
+};
+
   if (!categories[category]) return <section className="card"><p>এই account category পাওয়া যায়নি।</p><a className="btn small ghost" href="#/admin">Admin Dashboard</a></section>;
 
   return (
@@ -41,6 +54,8 @@ export default function AdminUsers({ category }) {
         <h2 style={{ marginTop: 0 }}>{config.title}</h2>
         <p className="muted">মোট account: {bn(users.length)}</p>
         <Msg error={error} />
+        {success && <p className="muted">✅ {success}</p>}
+        {success && <p className="muted">✅ {success}</p>}
         {loading && <p className="muted">লোড হচ্ছে...</p>}
         {!loading && users.length === 0 && <p className="muted">এই category-তে কোনো account নেই।</p>}
         {users.map((u) => (
@@ -48,6 +63,34 @@ export default function AdminUsers({ category }) {
             <span>
               <b>{u.username}</b> • {u.phone}
               {config.type === 'HOSPITAL' && <small>🏥 {u.orgName || 'প্রতিষ্ঠানের নাম নেই'} {u.verified ? '✔ যাচাইকৃত' : '(যাচাই বাকি)'}</small>}
+              {config.type === 'DONOR' && (
+  <>
+    <small>
+      {u.donorStatus === 'APPROVED' && '✅ Approved'}
+      {u.donorStatus === 'PENDING' && '⏳ Pending - NID ও Medical Report যাচাই বাকি'}
+      {u.donorStatus === 'REJECTED' && '❌ Rejected - Documents আবার জমা দিতে হবে'}
+      {u.donorStatus === 'NOT_SUBMITTED' && '⚠️ Donor profile এখনো submit করা হয়নি'}
+    </small>
+
+    {(u.donorStatus === 'PENDING' ||
+      u.donorStatus === 'REJECTED' ||
+      u.donorStatus === 'NOT_SUBMITTED') && (
+      <small>
+        NID: {u.nidSubmitted ? 'Submitted' : 'Not submitted'} |
+        Medical Report: {u.medicalSubmitted ? 'Submitted' : 'Not submitted'}
+      </small>
+    )}
+
+    {u.donorStatus !== 'APPROVED' && (
+      <button
+        className="btn small ghost"
+        onClick={() => sendReminder(u.id)}
+      >
+        Send Verification Notification
+      </button>
+    )}
+  </>
+)}
               <small>{u.blocked ? '⛔ Blocked' : '🟢 Active'}</small>
             </span>
             <div className="actions">

@@ -51,17 +51,72 @@ public class VerificationService {
     }
 
     public List<Map<String, Object>> userList() {
-        List<Map<String, Object>> out = new ArrayList<>();
-        for (User u : users.findAll()) {
-            if (u.getRole().equals("ADMIN")) continue;
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("id", u.getId()); m.put("username", u.getUsername()); m.put("phone", u.getPhone());
-            m.put("blocked", u.isBlocked()); m.put("accountType", u.getAccountType());
-            if (u instanceof Hospital h) { m.put("orgName", h.getOrgName()); m.put("verified", h.isVerified()); }
-            out.add(m);
+    List<Map<String, Object>> out = new ArrayList<>();
+
+    for (User u : users.findAll()) {
+        if (u.getRole().equals("ADMIN")) continue;
+
+        Map<String, Object> m = new LinkedHashMap<>();
+
+        m.put("id", u.getId());
+        m.put("username", u.getUsername());
+        m.put("phone", u.getPhone());
+        m.put("blocked", u.isBlocked());
+        m.put("accountType", u.getAccountType());
+
+        if (u instanceof Hospital h) {
+            m.put("orgName", h.getOrgName());
+            m.put("verified", h.isVerified());
         }
-        return out;
+
+        if ("DONOR".equals(u.getAccountType())) {
+            DonorProfile d = donors.findAll().stream()
+                    .filter(profile -> Objects.equals(profile.getUserId(), u.getId()))
+                    .findFirst()
+                    .orElse(null);
+
+            if (d != null) {
+                m.put("donorStatus", d.getStatus().name());
+                m.put("nidSubmitted", d.getNidFile() != null && !d.getNidFile().isBlank());
+                m.put("medicalSubmitted", d.getMedicalFile() != null && !d.getMedicalFile().isBlank());
+                m.put("rejectReason", d.getRejectReason());
+            } else {
+                m.put("donorStatus", "NOT_SUBMITTED");
+                m.put("nidSubmitted", false);
+                m.put("medicalSubmitted", false);
+            }
+        }
+
+        out.add(m);
     }
+
+    return out;
+}
+
+public void sendVerificationReminder(String userId) {
+    User u = users.findById(userId)
+            .orElseThrow(() -> new ApiException(404, "User not found"));
+
+    if (!"DONOR".equals(u.getAccountType())) {
+        throw new ApiException(400, "This account is not a donor");
+    }
+
+    DonorProfile d = donors.findAll().stream()
+            .filter(profile -> Objects.equals(profile.getUserId(), userId))
+            .findFirst()
+            .orElse(null);
+
+    if (d != null && d.getStatus() == Status.APPROVED) {
+        throw new ApiException(400, "This donor is already approved");
+    }
+
+    String message =
+            "আপনার Blood Donner account এখনো যাচাই সম্পন্ন হয়নি। "
+            + "অনুগ্রহ করে সঠিক NID এবং Medical Report জমা দিয়ে "
+            + "আপনার donor profile verification সম্পন্ন করুন।";
+
+    notifier.notifyUser(userId, message);
+}
 
     public void setHospitalVerified(String userId, boolean verified) {
     if (verified) throw new ApiException(400, "à¦¯à¦¾à¦šà¦¾à¦‡ à¦•à¦°à¦¤à§‡ à¦¹à¦²à§‡ à¦¹à¦¾à¦¸à¦ªà¦¾à¦¤à¦¾à¦²à¦•à§‡ document à¦œà¦®à¦¾ à¦¦à¦¿à¦¤à§‡ à¦¹à¦¬à§‡ à¦à¦¬à¦‚ Approve à¦•à¦°à¦¤à§‡ à¦¹à¦¬à§‡");

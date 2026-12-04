@@ -259,6 +259,12 @@ public ResponseEntity<FileSystemResource> contactReport(@PathVariable String id)
     }
     @GetMapping("/admin/users")
     public List<Map<String, Object>> users() { admin(); return verification.userList(); }
+    @PostMapping("/admin/users/{id}/verification-reminder")
+public Map<String, Object> sendVerificationReminder(@PathVariable String id) {
+    admin();
+    verification.sendVerificationReminder(id);
+    return Map.of("ok", true);
+}
     @PostMapping("/admin/users/{id}/block")
     public Map<String, Object> block(@PathVariable String id, @RequestBody Map<String, Boolean> b) {
         admin();
