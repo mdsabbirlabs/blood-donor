@@ -284,3 +284,22 @@ table { width: 100%; border-collapse: collapse; th, td { padding: 0.6rem; border
   .card { box-shadow: none; } }
   .wake { position: sticky; top: 0; z-index: 60; text-align: center; padding: 0.6rem 1rem; font-weight: 600; background: #fff1d6; color: #8a5a00; }
   .role-title { text-align: center; margin: 0 0 1rem; }
+
+.hero-quote {
+  margin-top: 16px;
+  font-style: italic;
+  opacity: 0.85;
+  animation: fadeIn 0.8s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
