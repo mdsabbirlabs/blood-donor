@@ -36,7 +36,7 @@ $green: #006a4e;
 html { scroll-behavior: smooth; overflow-x: hidden; }
 body {
   margin: 0; overflow-x: hidden; min-height: 100vh;
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+  font-family: 'Noto Sans Bengali', 'Hind Siliguri', sans-serif;
   background: var(--bg); color: var(--text);
   transition: background 0.3s, color 0.3s;
 }
