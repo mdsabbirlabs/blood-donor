@@ -4,21 +4,37 @@ import { Field, Msg, Success, OtpInput, OtpBox } from '../components.jsx';
 
 export default function Auth({ onLogin, notice, role }) {
   const [tab, setTab] = useState('login');   // login | signup | forgot
+  
   const info = {
     DONOR: ['🩸', 'রক্তদাতা'],
     RECEIVER: ['🧑', 'রক্তগ্রহীতা'],
     HOSPITAL: ['🏥', 'হাসপাতাল / ব্লাড ব্যাংক'],
-    ADMIN: ['🔐', 'Admin'],
-  }[role];
-  // admin cannot create an account, only log in
-  const tabs = role === 'ADMIN'
-    ? [['login', 'Login']]
-    : [['login', 'Login'], ['signup', 'নতুন অ্যাকাউন্ট'], ['forgot', 'ভুলে গেছি']];
+    ADMIN: ['🔐', 'Admin']
+  };
+
+  const tabs = [
+    ['login', 'Login'],
+    ['signup', 'নতুন অ্যাকাউন্ট'],
+    ['forgot', 'ভুলে গেছি']
+  ];
+
 
   return (
     <section className="card narrow">
       {info && <h2 className="role-title">{info[0]} {info[1]}</h2>}
-      
+      {role !== 'ADMIN' && (
+  <div className="tabs">
+    {tabs.map(([k, t]) => (
+      <button
+        key={k}
+        className={tab === k ? 'active' : ''}
+        onClick={() => setTab(k)}
+      >
+        {t}
+      </button>
+    ))}
+  </div>
+)}
       {notice && <p className="msg ok">{notice}</p>}
       {tab === 'login' && <Login onLogin={onLogin} role={role} />}
       {tab === 'signup' && <Signup onLogin={onLogin} role={role} />}
