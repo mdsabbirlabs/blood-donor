@@ -1,7 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 
-const GREETING = { role: 'assistant', content: 'আসসালামু আলাইকুম! রক্তদান নিয়ে যেকোনো প্রশ্ন করুন।' };
+const GREETING = {
+  role: 'assistant',
+  content: `হ্যালো! 👋
+
+Blood Donner AI Assistant-এ আপনাকে স্বাগতম। রক্তদান, রক্তদাতার যোগ্যতা কিংবা জরুরি রক্তের প্রয়োজন সম্পর্কে যেকোনো প্রশ্ন করতে পারেন। ❤️`
+};
+const FAQS = [
+  'রক্তদানের আগে কী কী প্রস্তুতি নিতে হবে?',
+  'A+ রক্তের গ্রুপ হলে কাদের রক্ত দিতে পারব?',
+  'রক্ত দিতে হলে বয়স ও ওজন কত হতে হবে?'
+];
 
 const Logo = () => (
   <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
@@ -45,6 +55,26 @@ export default function Chat() {
     setTeaser(false);
   };
 
+  const sendQuestion = async (question) => {
+  if (busy || !enabled) return;
+
+  const next = [...msgs, { role: 'user', content: question }];
+  setMsgs(next);
+  setBusy(true);
+
+  try {
+    const r = await api.post('/ai/chat', { messages: next });
+    setMsgs([...next, { role: 'assistant', content: r.reply }]);
+  } catch (err) {
+    setMsgs([...next, {
+      role: 'assistant',
+      content: '⚠️ ' + err.message
+    }]);
+  }
+
+  setBusy(false);
+};
+
   const send = async (e) => {
     e.preventDefault();
     const q = text.trim();
@@ -71,6 +101,23 @@ export default function Chat() {
           {!enabled && <p className="msg error">AI এখন বন্ধ আছে (server-এ API key দেওয়া হয়নি)।</p>}
           <div className="chat" ref={box}>
             {msgs.map((m, i) => <p key={i} className={'bubble ' + m.role}>{m.content}</p>)}
+            {msgs.length === 1 && (
+  <div className="chat-faq">
+    <p>💡 সাধারণ কিছু প্রশ্ন</p>
+
+    {FAQS.map((question, i) => (
+      <button
+        key={i}
+        type="button"
+        className="chat-faq-item"
+        onClick={() => sendQuestion(question)}
+        disabled={busy || !enabled}
+      >
+        {question} →
+      </button>
+    ))}
+  </div>
+)}
             {busy && <p className="bubble assistant">লিখছে...</p>}
           </div>
           <form className="chat-form" onSubmit={send}>

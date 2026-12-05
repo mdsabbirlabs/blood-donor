@@ -303,3 +303,38 @@ table { width: 100%; border-collapse: collapse; th, td { padding: 0.6rem; border
     transform: translateY(0);
   }
 }
+
+.chat-faq {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.chat-faq p {
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+
+.chat-faq-item {
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+  transition: 0.2s;
+}
+
+.chat-faq-item:hover:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
+.chat-faq-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
