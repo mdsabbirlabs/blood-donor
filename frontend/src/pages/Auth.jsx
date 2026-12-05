@@ -18,11 +18,7 @@ export default function Auth({ onLogin, notice, role }) {
   return (
     <section className="card narrow">
       {info && <h2 className="role-title">{info[0]} {info[1]}</h2>}
-      <div className="tabs">
-        {tabs.map(([k, t]) => (
-          <button key={k} className={tab === k ? 'active' : ''} onClick={() => setTab(k)}>{t}</button>
-        ))}
-      </div>
+      
       {notice && <p className="msg ok">{notice}</p>}
       {tab === 'login' && <Login onLogin={onLogin} role={role} />}
       {tab === 'signup' && <Signup onLogin={onLogin} role={role} />}
